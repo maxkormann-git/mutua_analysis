@@ -74,6 +74,11 @@ cp .env.example .env          # preencher ANTHROPIC_API_KEY
 - A série mensal tem poucos pontos (~75 entre 2020–2026), o que limita a complexidade dos modelos
   de forecasting que fazem sentido usar.
 
+## Metodologia
+
+Explicação de cada índice (IPCA, INPC, IGP-M, poupança), a fórmula completa da taxa e os
+principais achados da análise exploratória estão em [docs/methodology.md](docs/methodology.md).
+
 ## Fontes de dados
 
 - [API SGS do Banco Central do Brasil](https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados)
