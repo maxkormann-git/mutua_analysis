@@ -60,3 +60,32 @@ def event_study_table(df: pd.DataFrame, coluna: str = "taxa_mutua", janela_meses
         linhas.append({"nome": evento["nome"], "categoria": evento["categoria"], **stats_evento})
 
     return pd.DataFrame(linhas).sort_values("delta", key=abs, ascending=False).reset_index(drop=True)
+
+
+MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+
+
+def monthly_seasonality(df: pd.DataFrame, coluna: str = "taxa_mutua") -> pd.DataFrame:
+    """Estatísticas de `coluna` agrupadas por mês do calendário (Jan..Dez), somando todos os anos.
+
+    Complementa o estudo de eventos (que explica picos por evento pontual) com uma
+    visão de padrão recorrente de calendário — ex: "agosto costuma ser mais barato".
+    """
+    mes = df.index.month
+    agrupado = df.groupby(mes)[coluna].agg(media="mean", mediana="median", desvio="std", n="count")
+    agrupado["pct_piso"] = df.groupby(mes)[coluna].apply(lambda s: (s == 0.35).mean() * 100)
+    agrupado.index = [MESES_PT[m - 1] for m in agrupado.index]
+    return agrupado
+
+
+def seasonality_test(df: pd.DataFrame, coluna: str = "taxa_mutua") -> tuple[float, float]:
+    """Teste de Kruskal-Wallis: os 12 grupos de mês têm a mesma distribuição de `coluna`?
+
+    Não-paramétrico (não assume normalidade) — mais seguro que ANOVA com grupos de
+    apenas 6-7 observações. Com essa amostra pequena por grupo, o teste tem baixo
+    poder: um p-valor alto não prova ausência de sazonalidade, só que não há evidência
+    forte o bastante para afirmá-la com confiança nesta amostra.
+    """
+    mes = df.index.month
+    grupos = [g[coluna].values for _, g in df.groupby(mes)]
+    return stats.kruskal(*grupos)

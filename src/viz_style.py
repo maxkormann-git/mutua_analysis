@@ -9,6 +9,7 @@ mantemos a mesma ordem de cores em todos os gráficos para que uma série
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+import pandas as pd
 
 # Ordem categórica fixa (slots 1-5 da paleta): nunca reordenar por rank/valor.
 DISPLAY_NAMES = {
@@ -67,6 +68,30 @@ def apply_style() -> None:
             "lines.solid_capstyle": "round",
         }
     )
+
+
+def spread_offsets(dates: list[pd.Timestamp], cluster_gap_days: int = 120, step: float = 11) -> dict[int, float]:
+    """Agrupa datas a menos de `cluster_gap_days` uma da outra em clusters e retorna um
+    deslocamento horizontal (em pontos) por posição na lista original, espalhando cada
+    cluster em torno do seu centro — para rótulos de datas próximas não colidirem.
+    Datas isoladas recebem offset 0 (rótulo centralizado no próprio marcador).
+    """
+    ordem = sorted(range(len(dates)), key=lambda i: dates[i])
+    clusters, atual = [], [ordem[0]]
+    for idx in ordem[1:]:
+        if (dates[idx] - dates[atual[-1]]) < pd.Timedelta(days=cluster_gap_days):
+            atual.append(idx)
+        else:
+            clusters.append(atual)
+            atual = [idx]
+    clusters.append(atual)
+
+    offsets: dict[int, float] = {}
+    for cluster in clusters:
+        n = len(cluster)
+        for pos, idx in enumerate(cluster):
+            offsets[idx] = (pos - (n - 1) / 2) * step
+    return offsets
 
 
 def label_line_end(ax, x_last, y_last, text: str, color: str, offset: float = 3) -> None:
