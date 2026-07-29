@@ -33,13 +33,13 @@ Com o choque inflacionário de 2021-2022 ela subiu bastante. Este projeto nasceu
 ## Status do projeto
 
 - [x] Scaffolding do repositório
-- [ ] Pipeline de ingestão de dados (BCB SGS)
-- [ ] Análise exploratória (EDA)
-- [ ] Anotação de eventos macro e análise de correlação
-- [ ] Detecção de anomalias
-- [ ] Modelos de forecasting (clássico + ML)
-- [ ] Agente Claude com tool-calling
-- [ ] Documentação final e metodologia
+- [x] Pipeline de ingestão de dados (BCB SGS)
+- [x] Análise exploratória (EDA)
+- [x] Anotação de eventos macro e análise de correlação
+- [x] Detecção de anomalias e sazonalidade de calendário
+- [x] Modelos de forecasting (clássico + ML)
+- [x] Agente Claude com tool-calling
+- [x] Documentação final e metodologia
 
 ## Estrutura do repositório
 
@@ -62,10 +62,15 @@ docs/                   # metodologia detalhada
 python -m venv .venv
 .venv\Scripts\activate        # Windows
 pip install -r requirements.txt
-cp .env.example .env          # preencher ANTHROPIC_API_KEY
+cp .env.example .env          # preencher ANTHROPIC_API_KEY (necessário só para o agente de IA)
 ```
 
-*(instruções detalhadas de cada etapa serão adicionadas conforme os módulos forem implementados)*
+- **Notebooks**: abra `notebooks/01_exploratory_analysis.ipynb` (EDA, eventos, anomalias,
+  sazonalidade) e `notebooks/02_forecasting_and_agent.ipynb` (forecasting + agente de IA) com o
+  kernel `mutua_analysis`, e rode célula a célula.
+- **Agente via código**: `from src.agent import ask; resposta, historico = ask("sua pergunta")`.
+- Os notebooks são gerados a partir dos scripts em `notebooks/_build_*.py` — edite o script, não o
+  `.ipynb` diretamente, e regenere com `python notebooks/_build_<nome>.py`.
 
 ## Limitações e avisos
 
