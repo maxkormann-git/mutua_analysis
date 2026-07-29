@@ -46,3 +46,37 @@ ano, hipóteses econômicas para a causa), **somada** às duas análises anterio
 lugar delas — a ideia é que o projeto final consiga responder tanto "por que esse pico
 específico" (evento) quanto "por que esse período do ano costuma ser mais caro"
 (sazonalidade).
+
+## 7. Forecasting: direto vs. por componentes, testado empiricamente
+A taxa_mutua não é uma série livre: é `max(min(média(ipca,inpc,igpm), poupança), piso)`,
+uma transformação determinística de 4 outras séries (`compute_taxa_mutua`, ver
+[data_ingestion.py](../src/data_ingestion.py)). Em vez de assumir que respeitar essa
+estrutura ajuda o forecasting, comparamos empiricamente as duas abordagens (ver
+[forecasting.py](../src/forecasting.py)):
+- **Direta**: ingênuo sazonal / ARIMA / XGBoost direto sobre `taxa_mutua`.
+- **Componentes**: os mesmos 3 modelos em cada um dos 4 componentes, recompostos via
+  `compute_taxa_mutua`.
+
+Avaliados por **backtest walk-forward** (janela expansível, 1 mês à frente, ~42 origens
+a partir do 36º mês) em vez de um único split treino/teste — com ~78 observações totais,
+um split fixo deixaria poucos pontos de teste para qualquer conclusão robusta.
+
+**Resultado**: por componentes **não superou** a abordagem direta nesta série (ARIMA
+componentes: MAE 0,084 vs. ARIMA direto: MAE 0,085/RMSE 0,122, melhor RMSE do grupo;
+XGBoost componentes ficou pior que XGBoost direto nas duas métricas). Hipótese: os erros
+de previsão de cada um dos 4 componentes se acumulam antes de passar pelo `min`/piso, em
+vez de se cancelarem. Mantemos os dois caminhos implementados e documentados (valor de
+portfólio em mostrar que a hipótese "óbvia" foi testada, não só assumida), mas o próximo
+passo (agente de IA) usa a abordagem direta, que é a mais simples e não perdeu para a
+outra.
+
+Duas decisões auxiliares no mesmo commit, pela mesma lógica do item 5 (poucos ciclos
+anuais → não confiar em sazonalidade estimada automaticamente):
+- **ARIMA sem componente sazonal** (SARIMA) — com só ~6 ciclos, o componente sazonal
+  seria estimado com muito pouca evidência. A sazonalidade de calendário (item 6) entra
+  só como *feature* de mês no XGBoost, não como estrutura assumida.
+- **Baseline "sempre piso"** incluído na comparação — como a taxa passa 60% do tempo em
+  0,35%, é o baseline honesto a bater (mais informativo que uma média histórica), e de
+  fato **nenhum modelo o supera em MAE** — só o ARIMA direto o supera em RMSE (mais
+  sensível aos poucos meses de pico). Achado incômodo mas real: vale mais a pena
+  reportar do que esconder.
