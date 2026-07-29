@@ -80,3 +80,18 @@ anuais → não confiar em sazonalidade estimada automaticamente):
   fato **nenhum modelo o supera em MAE** — só o ARIMA direto o supera em RMSE (mais
   sensível aos poucos meses de pico). Achado incômodo mas real: vale mais a pena
   reportar do que esconder.
+
+## 8. Agente de IA: Haiku em vez de Opus (decisão final, não só teste)
+`src/agent/client.py` usa a API paga da Anthropic (não é grátis). Para não gastar
+créditos em Opus enquanto ainda estávamos testando o loop de tool-calling manualmente, o
+`MODEL` foi trocado de `claude-opus-5` para `claude-haiku-4-5` (~5x mais barato por
+token). O loop, as 7 tools e o prompt não mudam — é só o modelo por trás.
+
+Testado com 5 perguntas reais cobrindo todas as 7 ferramentas (consulta de série,
+gráfico, eventos, anomalias, picos classificados, sazonalidade, forecasting) — respostas
+coerentes, bem fundamentadas nos dados retornados pelas ferramentas (não inventadas), e
+inclusive citando corretamente os eventos macro cadastrados em `src/events.py` (ex.:
+invasão da Ucrânia em fev/2022, pacote fiscal em nov/2024) para explicar picos da série.
+Como o Haiku já entregou qualidade suficiente, mantido como modelo final (não só para
+teste) — também mais barato para quem for reexecutar o notebook depois (recrutador,
+o próprio autor).

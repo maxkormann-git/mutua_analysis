@@ -10,8 +10,9 @@ Depois reexecutar (célula a célula no VS Code, ou headless):
 
     jupyter nbconvert --to notebook --execute --inplace notebooks/02_forecasting_and_agent.ipynb
 
-Este notebook cobre por enquanto só a fase de forecasting; a fase do agente de IA
-(tool-calling) entra como continuação neste mesmo arquivo mais adiante.
+Duas fases neste notebook: forecasting (comparação direta vs. componentes) e, na
+sequência, o agente de IA de tool-calling que consulta tudo o que foi construído no
+projeto — requer ANTHROPIC_API_KEY em .env para reexecutar a segunda parte.
 """
 
 from pathlib import Path
@@ -160,11 +161,116 @@ mês seguinte, é esperado que ARIMA e o baseline fiquem próximos aqui — é e
 regime (sem choque) em que os dois modelos convergem, coerente com o gráfico de backtest
 acima."""))
 
-cells.append(md("""## Próximos passos
+cells.append(md("""## Agente de IA (Claude, tool-calling)
 
-- Continua neste mesmo notebook: agente de IA (Claude, com tool-calling) capaz de
-  consultar interativamente tudo o que foi construído até aqui — série, eventos,
-  anomalias, sazonalidade e os modelos de forecasting desta seção."""))
+Fechando o roadmap do projeto: um agente conversacional que consulta, sob demanda,
+tudo o que foi construído nas seções anteriores — série histórica, eventos curados,
+detecção de anomalias, picos classificados, sazonalidade de calendário e a previsão
+ARIMA desta seção — em vez de estimar números de memória.
+
+**Decisões de implementação** (detalhadas em `docs/decisions.md`, item 8):
+
+- **Loop manual, não o Tool Runner beta do SDK** (`src/agent/client.py`): escolha
+  deliberada para expor o mecanismo de tool-calling "por baixo do capô" — envio da
+  lista de tools, leitura de `stop_reason == "tool_use"`, execução local de cada tool e
+  devolução do `tool_result` — em vez de escondê-lo atrás de um wrapper.
+- **7 ferramentas** (`src/agent/tools.py`), cada uma envolvendo uma função já existente
+  nos módulos de análise: `consultar_serie`, `gerar_grafico` (retorna um PNG que o
+  próprio modelo enxerga, não só texto), `listar_eventos`, `consultar_anomalias`,
+  `consultar_picos_classificados`, `consultar_sazonalidade`, `prever_proximo_mes`.
+- **Modelo `claude-haiku-4-5`, não Opus**: testado com perguntas reais cobrindo as 7
+  ferramentas, com respostas coerentes e corretamente fundamentadas nos dados
+  retornados (inclusive citando os eventos certos de `src/events.py` para explicar
+  picos) — qualidade suficiente, e mais barato para quem for reexecutar este notebook.
+
+Requer uma chave da API da Anthropic em `ANTHROPIC_API_KEY` (arquivo `.env`, fora do
+Git — ver `.env.example`); a API é paga (não tem tier gratuito contínuo)."""))
+
+cells.append(code("""import base64
+import os
+
+from IPython.display import Image, display
+
+from src.agent import ask
+
+assert os.environ.get("ANTHROPIC_API_KEY"), (
+    "ANTHROPIC_API_KEY não encontrada. Configure o arquivo .env na raiz do projeto "
+    "(ver .env.example) antes de rodar esta seção."
+)
+
+
+def extrair_imagem(historico: list[dict]) -> bytes | None:
+    \"\"\"Extrai a última imagem (base64) devolvida por um tool_result no histórico —
+    é assim que gerar_grafico entrega o PNG de volta ao modelo; aqui só reaproveitamos
+    para exibir no notebook.
+    \"\"\"
+    for msg in reversed(historico):
+        if msg["role"] != "user" or not isinstance(msg["content"], list):
+            continue
+        for item in msg["content"]:
+            if item.get("type") != "tool_result":
+                continue
+            for bloco in item.get("content", []):
+                if isinstance(bloco, dict) and bloco.get("type") == "image":
+                    return base64.standard_b64decode(bloco["source"]["data"])
+    return None"""))
+
+cells.append(md("""### Exemplo 1 — gráfico sob demanda
+
+`gerar_grafico` devolve a imagem para o próprio modelo analisar antes de responder —
+não é só um gráfico estático anexado depois."""))
+
+cells.append(code("""resposta, historico = ask("Mostre um gráfico da taxa mútua dos últimos 12 meses.")
+print(resposta)
+
+imagem = extrair_imagem(historico)
+if imagem:
+    display(Image(data=imagem))"""))
+
+cells.append(md("""### Exemplo 2 — sazonalidade de calendário
+
+Pergunta prática que motivou a análise de sazonalidade (item 6 de `docs/decisions.md`):
+qual a melhor época do ano para contratar o empréstimo."""))
+
+cells.append(code("""resposta, historico = ask(
+    "Qual o melhor mês do ano para contratar o empréstimo, segundo a sazonalidade de "
+    "calendário?"
+)
+print(resposta)"""))
+
+cells.append(md("""### Exemplo 3 — previsão
+
+Usa a mesma previsão ARIMA calculada na seção de forecasting acima, agora acessível
+por linguagem natural."""))
+
+cells.append(code("""resposta, historico = ask("Qual a previsão da taxa mútua para o próximo mês?")
+print(resposta)"""))
+
+cells.append(md("""### Exemplo 4 — explicação de picos via eventos curados
+
+Pergunta mais aberta, que exige o agente combinar `consultar_picos_classificados` e/ou
+`listar_eventos` com `gerar_grafico` para justificar a resposta com dados, não opinião."""))
+
+cells.append(code("""resposta, historico = ask(
+    "Qual o principal fato no mundo ou no Brasil que mais impactou a taxa nos últimos "
+    "5 anos? Me mostre no gráfico e explique."
+)
+print(resposta)
+
+imagem = extrair_imagem(historico)
+if imagem:
+    display(Image(data=imagem))"""))
+
+cells.append(md("""## Conclusão
+
+Com o agente de tool-calling, fecha o roadmap do README: ingestão de dados → EDA →
+anotação de eventos → detecção de anomalias e sazonalidade → forecasting → agente de
+IA. O agente não substitui as análises anteriores — ele as torna consultáveis
+interativamente, sempre citando números vindos de ferramentas reais (nunca estimados de
+memória), e herda as mesmas ressalvas estatísticas documentadas ao longo do projeto:
+amostra pequena (~78 meses), sazonalidade estatisticamente fraca (Kruskal-Wallis não
+rejeita ausência de sazonalidade), e a relação evento↔taxa é exploratória/correlacional,
+não uma prova de causalidade."""))
 
 nb["cells"] = cells
 nb["metadata"] = {
