@@ -19,6 +19,12 @@ env/
 data/raw/*.csv
 !data/raw/.gitkeep
 
+# Material de divulgação do LinkedIn — rascunhos ficam só locais; só as 2 imagens
+# em inglês (usadas pra explicar o projeto) entram no repo.
+docs/linkedin/*
+!docs/linkedin/hook_seasonality_en.png
+!docs/linkedin/hook_agent_qa_en.png
+
 # OS
 .DS_Store
 Thumbs.db
