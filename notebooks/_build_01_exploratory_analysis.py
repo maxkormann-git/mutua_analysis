@@ -157,7 +157,7 @@ Lista curada em `src/events.py` (pandemia, ciclos da Selic, guerras, crises camb
 eleições, política interna). Para cada evento, comparamos a média da `taxa_mutua` nos
 3 meses antes vs. os 3 meses a partir do mês do evento (`src/analysis.py`, teste t de
 Welch). Com apenas 3 observações por janela o teste tem baixo poder estatístico e não
-aplicamos correção para múltiplos testes (11 eventos) — trate os p-valores como
+aplicamos correção para múltiplos testes (14 eventos) — trate os p-valores como
 indicativos, não como prova."""))
 
 cells.append(code("""from src.analysis import event_study_table
@@ -170,8 +170,6 @@ tabela_display.round(3)"""))
 
 cells.append(md("""**Leitura dos resultados:**
 
-- Nenhum evento isolado derrubou a taxa de forma visível — o maior delta negativo
-  (ataque dos EUA ao Irã) é de apenas -0,011 p.p., dentro do ruído.
 - Vários eventos (pandemia, início dos ciclos de alta/corte da Selic) mostram delta
   zero: a taxa já estava colada no piso de 0,35% antes *e* depois. Isso é o efeito
   esperado do piso — ele torna a taxa "grudenta" (sticky), insensível a choques
@@ -180,6 +178,13 @@ cells.append(md("""**Leitura dos resultados:**
   (set/2024): faz sentido mecanicamente — Selic mais alta eleva a poupança, que pode
   deixar de ser o menor indexador e "libertar" a taxa do piso. Não é um achado
   espúrio, é a própria fórmula da MÚTUA reagindo à política monetária.
+- O maior delta negativo (-0,102, p=0,387) é a Lei Complementar 194/2022 (teto do
+  ICMS) — o que parece um paradoxo (o próprio evento que classificamos como causa do
+  pico de jun/22, ver `docs/decisions.md` item 9) na verdade confirma o mecanismo: a
+  janela "antes/depois" fica centrada em jun/22, então "depois" captura justamente a
+  deflação de julho (IPCA -0,68%) que a lei provocou ao entrar em vigor — o evento
+  primeiro empurra a taxa para cima (pressão de combustíveis) e depois para baixo (o
+  próprio teto do ICMS), dentro da mesma janela de 3 meses.
 - Eleições e crises cambiais aparecem com deltas positivos moderados, mas p-valores
   altos (>0,05) — não dá para separar do ruído normal da série com essa amostra."""))
 
@@ -399,22 +404,23 @@ plt.show()"""))
 
 cells.append(md("""**Leitura final:**
 
-- **6 picos têm uma explicação direta**: 4 por evento específico (invasão da Ucrânia
-  em mar/22, atos golpistas em fev/23, eleições municipais em out/24, pacote fiscal em
-  dez/24) e 2 mais extremos estatisticamente (mar e mai/2026).
+- **9 picos têm uma explicação direta**: 7 por evento específico (invasão da Ucrânia em
+  mar/22, Lei Complementar 194/2022 — teto do ICMS sobre combustíveis — em jun/22, atos
+  golpistas em fev/23, enchentes no Rio Grande do Sul em mai/24, eleições municipais em
+  out/24, pacote fiscal em dez/24, fim do bônus de Itaipu na conta de luz em set/25) e 2
+  mais extremos estatisticamente (mar e mai/2026).
 - **4 picos batem com o padrão sazonal** de início/fim de ano (jan/22, dez/22, dez/23,
   fev/25) — meses em que IPCA/INPC tendem a estar sazonalmente altos (ver seção
   anterior), mesmo sem um evento específico associado.
-- **3 picos continuam sem explicação** (jun/22, mai/24, set/25) — não são evento
-  conhecido, não caem num mês tipicamente caro, e não são extremos estatísticos
-  isolados. São os melhores candidatos para pesquisa adicional (com o agente de IA, ou
-  manualmente): jun/22 pode ser efeito tardio do choque de commodities da guerra
-  (2-3 meses depois da invasão, fora da nossa janela de ±2 meses); mai/24 e set/25 não
-  têm hipótese óbvia ainda.
+- **Nenhum pico ficou sem explicação** nesta rodada — os 3 que antes caíam em "não
+  explicado" (jun/22, mai/24, set/25) foram investigados manualmente (reajustes de
+  combustíveis + LC 194/2022; enchentes no RS pressionando o IGP-M; fim do bônus de
+  Itaipu na tarifa de energia) e viraram eventos curados em `src/events.py`. Ver
+  `docs/decisions.md` item 9 para as fontes.
 - Resposta prática à pergunta original: **agosto é o mês historicamente mais barato**
   (sempre no piso) e **dezembro/fevereiro tendem a ser os mais caros** — mas eventos
-  específicos (guerra, eleições, política fiscal) podem empurrar a taxa pra cima em
-  qualquer mês, então sazonalidade é só um fator a favor, não uma garantia."""))
+  específicos (guerra, eleições, política fiscal, clima) podem empurrar a taxa pra cima
+  em qualquer mês, então sazonalidade é só um fator a favor, não uma garantia."""))
 
 cells.append(md("""### ⚠️ Disclaimer: o que "Extremo estatístico" e "Não explicado" NÃO significam
 

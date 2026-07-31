@@ -4,7 +4,8 @@ Cada evento tem apenas uma data de referência e metadados descritivos — a jan
 comparação "antes/depois" usada na análise estatística fica em `src/analysis.py`,
 não aqui, para manter esta lista só sobre O QUE aconteceu e QUANDO.
 
-Categorias usadas: pandemia, politica_monetaria, cambio, guerra, eleicoes, politica_interna.
+Categorias usadas: pandemia, politica_monetaria, cambio, guerra, eleicoes, politica_interna,
+choque_oferta, clima, tarifas_publicas.
 """
 
 from __future__ import annotations
@@ -47,6 +48,18 @@ EVENTOS = [
         ),
     },
     {
+        "data": "2022-06-23",
+        "nome": "Lei Complementar 194/2022 (teto do ICMS sobre combustíveis e energia)",
+        "categoria": "choque_oferta",
+        "descricao": (
+            "Sequência de reajustes de combustíveis pela Petrobras no início de 2022 "
+            "(gasolina +18,8%, diesel +24,9%) pressionou IPCA/INPC até junho; a LC "
+            "194/2022, sancionada em 23/06, limita a 17-18% o ICMS sobre combustíveis, "
+            "energia, telecom e transporte, revertendo a pressão a partir de julho "
+            "(IPCA de -0,68% no mês seguinte)."
+        ),
+    },
+    {
         "data": "2022-10-30",
         "nome": "Eleições gerais — 2º turno",
         "categoria": "eleicoes",
@@ -63,6 +76,17 @@ EVENTOS = [
         "nome": "Início do ciclo de corte da Selic",
         "categoria": "politica_monetaria",
         "descricao": "Copom inicia flexibilização monetária após controle da inflação do choque de 2021-2022.",
+    },
+    {
+        "data": "2024-04-29",
+        "nome": "Enchentes no Rio Grande do Sul",
+        "categoria": "clima",
+        "descricao": (
+            "Cheias extremas no RS (fim de abril/maio de 2024) destroem parte da "
+            "safra de arroz (-22,9%) e ameaçam ~4% da produção nacional de soja, "
+            "pressionando o IGP-M (componente de atacado, mais sensível a choques de "
+            "oferta agrícola) para 0,89% em maio e 0,81% em junho."
+        ),
     },
     {
         "data": "2024-09-18",
@@ -92,6 +116,18 @@ EVENTOS = [
         "descricao": (
             "Escalada do conflito Israel-Irã com participação direta dos EUA; risco "
             "de fechamento do Estreito de Ormuz pressiona o preço do petróleo."
+        ),
+    },
+    {
+        "data": "2025-09-01",
+        "nome": "Fim do Bônus de Itaipu na conta de luz",
+        "categoria": "tarifas_publicas",
+        "descricao": (
+            "O desconto extraordinário de Itaipu que reduziu as contas de luz em "
+            "agosto/2025 (subitem energia elétrica -4,21%) deixa de valer em "
+            "setembro, quando o subitem sobe 10,31% — maior impacto individual (0,41 "
+            "p.p.) no IPCA do mês, um evento tarifário/regulatório, não um choque "
+            "inflacionário mais amplo."
         ),
     },
 ]

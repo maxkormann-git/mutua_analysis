@@ -95,3 +95,34 @@ invasão da Ucrânia em fev/2022, pacote fiscal em nov/2024) para explicar picos
 Como o Haiku já entregou qualidade suficiente, mantido como modelo final (não só para
 teste) — também mais barato para quem for reexecutar o notebook depois (recrutador,
 o próprio autor).
+
+## 9. Investigação manual dos 3 picos "não explicados"
+`classify_peaks` (item 6) deixava jun/22, mai/24 e set/25 na categoria "não explicado" —
+nenhum evento curado a até 2 meses antes, nenhum padrão sazonal, nenhum extremo
+estatístico. Em vez de deixar assim, investigamos cada um olhando qual dos 4 componentes
+(`ipca`, `inpc`, `igpm`, `poupanca`) puxou o pico e pesquisando o contexto macro real:
+
+- **jun/2022** (0,63%, componentes equilibrados ~0,6-0,67% cada): sequência de reajustes
+  de combustíveis pela Petrobras no início de 2022 (gasolina +18,8%, diesel +24,9%)
+  pressionou IPCA/INPC até a Lei Complementar 194/2022, sancionada em 23/06, limitar o
+  ICMS sobre combustíveis/energia/telecom/transporte a 17-18% — o que explica também a
+  forte deflação de julho/2022 (IPCA -0,68%) logo em seguida, quando o efeito da lei
+  entrou em vigor.
+- **mai/2024** (0,59%, puxado pelo IGP-M a 0,89% — o dobro de IPCA/INPC no mês):
+  enchentes extremas no Rio Grande do Sul (fim de abril/maio) destruíram ~23% da safra de
+  arroz do estado e ameaçaram ~4% da produção nacional de soja, pressionando o componente
+  de atacado do IGP-M (mais sensível a choques de oferta agrícola) — efeito que persiste
+  em jun/24 (IGP-M ainda em 0,81%).
+- **set/2025** (0,47%, componentes equilibrados ~0,42-0,52%, sem índice dominante): fim
+  do bônus extraordinário de Itaipu que havia reduzido as contas de luz em agosto/2025
+  (subitem energia elétrica -4,21%) — em setembro o subitem sobe 10,31%, maior impacto
+  individual (0,41 p.p.) no IPCA do mês. Evento tarifário/regulatório, não um choque
+  inflacionário amplo.
+
+Os três viraram eventos curados em `src/events.py` (novas categorias: `choque_oferta`,
+`clima`, `tarifas_publicas`), pesquisados via web search e cruzados com os valores reais
+dos componentes antes de aceitar a hipótese — não são afirmações categóricas de
+causalidade, mas hipóteses bem fundamentadas em fontes públicas (Agência Brasil, IBGE,
+IPEA, Senado). Depois da adição, `classify_peaks` não deixa nenhum pico como "não
+explicado" nesta rodada — ver `notebooks/01_exploratory_analysis.ipynb`, seção "Todos os
+picos".
